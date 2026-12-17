@@ -4,7 +4,6 @@ import PackageDescription
 
 let maximumConcurrencySettings: [SwiftSetting] = [
     .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
-    .unsafeFlags(["-strict-concurrency=complete", "-warn-concurrency"])
 ]
 
 let package = Package(
