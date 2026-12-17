@@ -1,6 +1,6 @@
 ---
 name: meridian-stack
-description: "Build or modify Meridian-based Swift server apps that render HTML via the HTML/Swim DSL, define routes with property wrappers, and query Postgres via a Database.swift layer. Use for: adding routes, request parsing, middleware, responses/errors, HTML rendering, SchemaSwift-generated models, or server wiring in Meridian projects."
+description: "Build or modify Meridian-based Swift server apps that render HTML via the HTML/Swim DSL, define routes with property wrappers, and query Postgres via a Database.swift layer. Use for: adding routes, request parsing, middleware, request state, migrating keys to @Entry, responses/errors, HTML rendering, SchemaSwift-generated models, or server wiring in Meridian projects."
 ---
 
 # Meridian Server Stack
@@ -44,6 +44,11 @@ Use this skill to implement or extend a Meridian web server: define `Responder` 
 2. If needed, create a custom property wrapper (see docs).
 3. Keep parsing logic close to the route; keep business logic in model helpers.
 
+## Key declarations and upgrades
+- Check the resolved Meridian source before using `@Entry`. Some versions support `EnvironmentValues` and `RequestStateValues` but not `ParameterKeys`. Keep handwritten keys for unsupported cases.
+- For a migration, preserve property names, access levels, types, defaults, and key paths. Keep manual keys if code uses the key type directly, multiple properties share one key, or the change would alter initialization or custom accessor behavior.
+- Verify route matching, decoding failures, environment overrides, and isolation between requests as applicable. See the app conventions for examples.
+
 ## Reference map
 Read only the files you need; they are all in `references/meridian-docs/`.
 
@@ -55,7 +60,7 @@ Read only the files you need; they are all in `references/meridian-docs/`.
 - **Single JSON values**: `06 - Parsing Individual JSON Values.md`
 - **URL-encoded bodies**: `07 - URL Body Parameters.md`
 - **Environment**: `08 - Environment.md`
-- **Headers, paths, methods**: `09 - Headers, Paths, and Methods.md`
+- **Headers, paths, methods, request IDs**: `09 - Headers, Paths, and Methods.md`
 - **Custom property wrappers**: `10 - Custom Property Wrappers.md`
 - **Routing / route matching**: `11 - Routing.md`
 - **Responses**: `12 - Responses.md`
@@ -66,8 +71,8 @@ Read only the files you need; they are all in `references/meridian-docs/`.
 - **Static files**: `17 - Static Files.md`
 - **Databases + HTML/Swim DSL**: `18 - Working with databases and HTML.md`
 - **Deploying**: `19 -  Deploying to Heroku.md`
+- **Request state**: `20 - Request State.md`
 
 ## Implementation notes
 - Prefer `async/await` over callbacks.
 - Avoid force unwraps unless an existing pattern uses them.
-- 

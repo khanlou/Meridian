@@ -13,10 +13,14 @@ This file summarizes common, observable patterns in Meridian + HTML DSL server a
 - Public route types include `public init()` and `public func execute() async throws -> Response`.
 - Route composition and registration is in `main.swift` using `.routes { ... }` and `Group("/path") { ... }`.
 - Routes typically use `layoutWithNavigation(...)` or `defaultLayout(...)` to wrap HTML output.
-- Parameters are defined in `Sources/<LibraryTarget>/Routes/URLParameters.swift` via `URLParameterKey` types and `ParameterKeys` extensions.
+- Define path parameters in `Sources/<LibraryTarget>/Routes/URLParameters.swift`. Where supported, use `extension ParameterKeys { @Entry var invoiceID: Int }`. Use the same key path in `.on("/invoices/\(\.invoiceID)")` and `@URLParameter(\.invoiceID) var id`.
+- URL parameters require an explicit, non-optional type with no default. Each `@Entry` key path identifies a separate parameter, even if the types match. Handwritten `URLParameterKey` types still work.
 
 ## Middleware & environment
 - Database is injected as an `@EnvironmentObject` (see `main.swift` and request logging middleware).
+- For a shared default, use `extension EnvironmentValues { @Entry var pageSize = 25 }` and `@Environment(\.pageSize) var pageSize`. Keep `.environment` overrides and `.environmentObject` setup.
+- For mutable state within one request, use `extension RequestStateValues { @Entry var trace: [String] = [] }` and `@RequestState(\.trace) var trace`. The first read initializes an unset value once per request. Middleware, responders, and responses share that value. Keep values in both stores `Sendable`.
+- Use `@RequestID var requestID` for internal log correlation. Do not read it from a client header or add it to a response.
 - Auth is accessed via `@Auth` or `@OptionalAuth` in routes.
 - Common request data uses Meridian property wrappers: `@Header`, `@Path`, `@RequestMethod`, `@Body`, `@QueryParameter`, `@URLBodyParameter`.
 
