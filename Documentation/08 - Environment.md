@@ -75,7 +75,7 @@ If you're curious what `@Entry` does for you, here's how you'd set up the same d
         }()
     }
 
-The immediately-executed closure lets you configure the formatter before you return it. Because `defaultValue` is a stored static property, Swift runs the closure only once, the first time you access `defaultValue`.
+The immediately-executed closure lets you configure the formatter before you return it.
 
 All requests share the same default formatter. To create a separate value for each request, use [request state](20%20-%20Request%20State.md).
 
