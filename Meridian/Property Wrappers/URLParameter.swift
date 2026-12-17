@@ -7,13 +7,25 @@
 
 import Foundation
 
-public typealias URLParameter<SpecificURLParameterKey: URLParameterKey> = CustomWithParameters<URLParameterExtractor<SpecificURLParameterKey>>
+public typealias URLParameter<Lookup: URLParameterLookup> = CustomWithParameters<URLParameterExtractor<Lookup>>
 
-public struct URLParameterExtractor<SpecificURLParameterKey: URLParameterKey>: ParameterizedExtractor {
-    public static func extract(from context: RequestContext, parameters: KeyPath<ParameterKeys, SpecificURLParameterKey>) throws -> SpecificURLParameterKey.DecodeType {
+extension CustomWithParameters {
+    public init<Key: URLParameterKey>(_ keyPath: KeyPath<ParameterKeys, Key>)
+        where Extractor == URLParameterExtractor<Key> {
+        self.parameters = keyPath
+    }
+
+    public init<Value>(_ keyPath: KeyPath<ParameterKeys, Value>)
+        where Extractor == URLParameterExtractor<ParameterKeys.Typed<Value>> {
+        self.parameters = keyPath
+    }
+}
+
+public struct URLParameterExtractor<Lookup: URLParameterLookup>: ParameterizedExtractor {
+    public static func extract(from context: RequestContext, parameters: KeyPath<ParameterKeys, Lookup.PathValue>) throws -> Lookup.DecodeType {
         guard let matchedRoute = context.matchedRoute else {
             throw NoRouteFound()
         }
-        return try matchedRoute.parameter(for: SpecificURLParameterKey.self)
+        return try Lookup.extract(parameters, from: matchedRoute)
     }
 }
