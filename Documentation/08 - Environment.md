@@ -10,7 +10,7 @@ First, you can store objects (reference types) by their type.
 
 For example, if you have a database:
 
-    final class Database {
+    final class Database: Sendable {
         // interesting data in here
     }
 
@@ -47,11 +47,27 @@ Once your database is initialized, you can use it from your responders in the sa
 
 ### Keyed Environment Values
 
-Use `@Entry` in an extension of `EnvironmentValues` to give each property its own key. Two properties can have the same type.
+If the object you'd like to store in the environment is a value type, or you need multiple instances for a given type (like DateFormatters, for instance), you can set up keys. This works very similarly to SwiftUI.
+
+For example, if you'd like to have a date formatter handy for displaying short dates, you can set one up with the `@Entry` macro like so:
 
     extension EnvironmentValues {
-        @Entry var pageSize = 25
         @Entry var shortDateFormatter: DateFormatter = {
+            let f = DateFormatter()
+            f.timeStyle = .none
+            f.dateStyle = .short
+            return f
+        }()
+
+        @Entry var pageSize = 25
+    }
+
+Each of these properties gets its own key. The value for each key must conform to `Sendable`.
+
+If you're curious what `@Entry` does for you, here's how you'd set up the same date formatter by hand. First, define a key:
+
+    struct ShortDateFormatterKey: EnvironmentKey {
+        static let defaultValue: DateFormatter = {
             let f = DateFormatter()
             f.timeStyle = .none
             f.dateStyle = .short
@@ -59,16 +75,29 @@ Use `@Entry` in an extension of `EnvironmentValues` to give each property its ow
         }()
     }
 
-`@Entry` generates an `EnvironmentKey` and the property accessors. You can also define these yourself. The value must conform to `Sendable`.
+The immediately-executed closure lets you configure the formatter before you return it. Because `defaultValue` is a stored static property, Swift runs the closure only once, the first time you access `defaultValue`.
 
 All requests share the same default formatter. To create a separate value for each request, use [request state](20%20-%20Request%20State.md).
 
-To change a default for all requests, use `.environment` on the server:
+Then add a property to `EnvironmentValues` that uses your key:
+
+    extension EnvironmentValues {
+        var shortDateFormatter: DateFormatter {
+            get {
+                self[ShortDateFormatterKey.self]
+            }
+            set {
+                self[ShortDateFormatterKey.self] = newValue
+            }
+        }
+    }
+
+This can be used with the `@Environment` property wrapper:
+
+    @Environment(\.shortDateFormatter) var shortDateFormatter
+    @Environment(\.pageSize) var pageSize
+
+If you'd like to use a different page size, you can set it on your `Server` with the `.environment` modifier:
 
     .environment(\.pageSize, 50)
-
-Read the values with `@Environment`:
-
-    @Environment(\.pageSize) var pageSize
-    @Environment(\.shortDateFormatter) var shortDateFormatter
 

@@ -2,16 +2,39 @@
 
 Request state is per-request storage. Middleware can write values into it, and later middleware or the route can read those values from the same request. Values stored in request state do not carry over to the next request.
 
-Use `@Entry` in an extension of `RequestStateValues`:
+Request state follows the same key pattern as environment values. You can use the `@Entry` macro here, too:
 
     extension RequestStateValues {
         @Entry var currentUser: User?
         @Entry var trace: [String] = []
     }
 
-`@Entry` generates a `RequestStateKey` and the property accessors. You can also define these yourself. The value must conform to `Sendable`.
+The default for `currentUser` is `nil`. Each request starts with an empty `trace`.
 
-The default for `currentUser` is `nil`. Each request starts with an empty `trace`. If no one has set the value, Meridian runs the initializer on the first read and stores the result for that request. For example, `@Entry var cache = Cache()` creates a separate cache for each request that reads it.
+There's one difference between using `@Entry` here and using it in the environment. If you haven't set a value yet, Meridian runs the initializer the first time you read the property and stores the result for that request. So, for example, `@Entry var cache = Cache()` gives each request that reads `cache` its own cache.
+
+If you'd like to set up `currentUser` by hand instead, first define a key:
+
+    struct CurrentUserKey: RequestStateKey {
+        static var defaultValue: User? {
+            nil
+        }
+    }
+
+The value for a request state key must be `Sendable`, so custom types stored in request state should conform to `Sendable`.
+
+Then add a typed property to `RequestStateValues`:
+
+    extension RequestStateValues {
+        var currentUser: User? {
+            get {
+                self[CurrentUserKey.self]
+            }
+            set {
+                self[CurrentUserKey.self] = newValue
+            }
+        }
+    }
 
 Now middleware can write the value:
 
@@ -43,4 +66,6 @@ And a route can read it:
         }
     }
 
-Middleware, the route, and the response all read the same request state. For example, a response can read changes that middleware makes after `next.execute()` returns.
+You can also use request state from later middleware. Because `@RequestState` reads and writes live request storage, it observes changes made by earlier middleware during the same request.
+
+This works in a response, too. For example, a response can read changes that middleware makes after `next.execute()` returns.
