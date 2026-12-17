@@ -20,25 +20,32 @@ func normalizePath(_ path: [Substring]) -> String {
 }
 
 public struct MatchedRoute: Sendable {
-    let parameters: [String: Substring]
+    private let parameters: [URLParameterID: Substring]
 
     public init(parameters: [String: Substring] = [:]) {
-        self.parameters = parameters
+        self.parameters = Dictionary(uniqueKeysWithValues: parameters.map { (.key($0.key), $0.value) })
+    }
+
+    fileprivate init(captures: [URLParameterID: Substring]) {
+        self.parameters = captures
     }
 
     public func parameter<Key: URLParameterKey>(for key: Key.Type) throws -> Key.DecodeType {
-        guard let substring = self.parameters[Key.stringKey] else {
+        try decode(.key(key.stringKey), as: Key.DecodeType.self)
+    }
+
+    public func parameter<Value: URLParameterValue>(for keyPath: KeyPath<ParameterKeys, Value>) throws -> Value {
+        try decode(.path(keyPath), as: Value.self)
+    }
+
+    private func decode<Value: URLParameterValue>(_ id: URLParameterID, as type: Value.Type) throws -> Value {
+        guard let substring = parameters[id] else {
             throw MissingURLParameterError()
         }
-        let value = String(substring)
-        if Key.DecodeType.self == String.self {
-            return value as! Key.DecodeType
-        } else if let finalValue = Key.DecodeType(value) {
-            return finalValue
-        } else {
-            throw URLParameterDecodingError(type: Key.DecodeType.self)
+        guard let value = Value(String(substring)) else {
+            throw URLParameterDecodingError(type: type)
         }
-
+        return value
     }
 }
 
@@ -123,7 +130,7 @@ extension RouteMatcher: ExpressibleByArrayLiteral {
 public struct InterpolatedPath: StringInterpolationProtocol, Sendable {
     enum Component: Sendable {
         case literal(String)
-        case parameter(name: String, type: LosslessStringConvertible.Type)
+        case parameter(id: URLParameterID, type: URLParameterValue.Type)
     }
 
     var components: [Component] = []
@@ -137,8 +144,11 @@ public struct InterpolatedPath: StringInterpolationProtocol, Sendable {
     }
 
     public mutating func appendInterpolation<SpecificKey: URLParameterKey>(_ urlParameter: KeyPath<ParameterKeys, SpecificKey>) {
+        components.append(.parameter(id: .key(SpecificKey.stringKey), type: SpecificKey.DecodeType.self))
+    }
 
-        components.append(.parameter(name: SpecificKey.stringKey, type: SpecificKey.DecodeType.self))
+    public mutating func appendInterpolation<Value: URLParameterValue>(_ keyPath: KeyPath<ParameterKeys, Value>) {
+        components.append(.parameter(id: .path(keyPath), type: Value.self))
     }
 
     var regex: NSRegularExpression {
@@ -156,13 +166,13 @@ public struct InterpolatedPath: StringInterpolationProtocol, Sendable {
         return try! NSRegularExpression(pattern: "^\(normalizePath(regexString))$")
     }
 
-    var mapping: [(String, LosslessStringConvertible.Type)] {
+    var mapping: [(URLParameterID, URLParameterValue.Type)] {
         components.compactMap({ component in
             switch component {
             case .literal(_):
                 nil
-            case .parameter(let name, let type):
-                (name, type)
+            case .parameter(let id, let type):
+                (id, type)
             }
         })
     }
@@ -172,8 +182,10 @@ public struct InterpolatedPath: StringInterpolationProtocol, Sendable {
             switch component {
             case let .literal(string):
                 string
-            case .parameter(let name, _):
+            case .parameter(.key(let name), _):
                 "{\(name.split(separator: ".").last ?? name[...])}"
+            case .parameter(.path, let type):
+                "{\(type)}"
             }
         })
         .joined()
@@ -187,7 +199,7 @@ public struct InterpolatedPath: StringInterpolationProtocol, Sendable {
             return nil
         }
 
-        var result: [String: Substring] = [:]
+        var result: [URLParameterID: Substring] = [:]
 
         for match in matches {
             let ranges = (0..<match.numberOfRanges)
@@ -195,15 +207,14 @@ public struct InterpolatedPath: StringInterpolationProtocol, Sendable {
                 .map({ match.range(at: $0) })
 
             for (mapping, range) in zip(mapping, ranges) {
-                let (urlParameterName, type) = mapping
+                let (id, type) = mapping
                 guard let nativeRange = Range(range, in: path) else { fatalError("Should be able to convert ranges") }
                 let substring = path[nativeRange]
-                let valueIsConvertible = type.init(String(substring)) != nil
-                guard valueIsConvertible else { return nil }
-                result[urlParameterName] = substring
+                guard type.init(String(substring)) != nil else { return nil }
+                result[id] = substring
             }
         }
 
-        return MatchedRoute(parameters: result)
+        return MatchedRoute(captures: result)
     }
 }

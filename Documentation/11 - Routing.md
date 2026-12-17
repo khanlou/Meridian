@@ -50,7 +50,7 @@ Routes can be represented as a string literal, which is the easiest way to defin
 
 Routes can be locked to specific methods, like so: `.on(.get(.root))`
 
-Routes can have URLParameterKey keypaths interpolated into them, like so: `.on(.delete("/\(\.id)"))`
+Routes can have keypaths from `ParameterKeys` interpolated into them, like so: `.on(.delete("/\(\.id)"))`
 
 Routes can also also be represented by an array literal, which will match the first of any of the routes, like so: `.on([.get(.root), .get("/list")])`
 

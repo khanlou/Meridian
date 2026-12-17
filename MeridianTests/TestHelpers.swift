@@ -121,10 +121,6 @@ enum MusicNote: String, Decodable {
     }
 }
 
-struct LetterParameterKey: URLParameterKey {
-    typealias DecodeType = LetterGrade
-}
-
 struct TesterParameterKey: URLParameterKey {
     typealias DecodeType = String
 }
@@ -133,20 +129,13 @@ struct SecondTesterParameterKey: URLParameterKey {
     typealias DecodeType = String
 }
 
-struct StringIDParameter: URLParameterKey {
-    public typealias DecodeType = String
-}
-
-struct NumberParameter: URLParameterKey {
-    public typealias DecodeType = Int
-}
-
 extension ParameterKeys {
-    var letter: LetterParameterKey { .init() }
+    @Entry var letter: LetterGrade
+    @Entry var id: String
+    @Entry var number: Int
+
     var tester: TesterParameterKey { .init() }
     var secondTester: SecondTesterParameterKey { .init() }
-    var id: StringIDParameter { .init() }
-    var number: NumberParameter { .init() }
 }
 
 func makeRandomString() -> String {

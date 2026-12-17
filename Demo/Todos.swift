@@ -11,14 +11,8 @@ import Meridian
 // Specs
 // https://www.todobackend.com/specs/index.html?https://meridian-demo.herokuapp.com/todos
 
-struct IDParameter: URLParameterKey {
-    public typealias DecodeType = String
-}
-
 extension ParameterKeys {
-    var id: IDParameter {
-        IDParameter()
-    }
+    @Entry var id: String
 }
 
 struct ListTodos: Responder {

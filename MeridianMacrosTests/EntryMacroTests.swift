@@ -57,6 +57,51 @@ final class EntryMacroTests: XCTestCase {
         )
     }
 
+    func testURLParameterEntry() {
+        assertMacroExpansion(
+            """
+            extension Meridian.ParameterKeys {
+                @Entry public var invoiceID: Int
+            }
+            """,
+            expandedSource: """
+            extension Meridian.ParameterKeys {
+                public var invoiceID: Int {
+                    get {
+                        self.parameterValue()
+                    }
+                }
+            }
+            """,
+            macros: ["Entry": EntryMacro.self]
+        )
+    }
+
+    func testInvalidURLParameterEntries() {
+        assertMacroExpansion(
+            """
+            extension ParameterKeys {
+                @Entry var invoiceID: Int?
+                @Entry var clientID: Int = 0
+                @Entry var orderID = 42
+            }
+            """,
+            expandedSource: """
+            extension ParameterKeys {
+                var invoiceID: Int?
+                var clientID: Int = 0
+                var orderID = 42
+            }
+            """,
+            diagnostics: [
+                DiagnosticSpec(message: "URL parameters cannot be optional.", line: 2, column: 5),
+                DiagnosticSpec(message: "Declare a URL parameter with an explicit type and no default value.", line: 3, column: 5),
+                DiagnosticSpec(message: "Declare a URL parameter with an explicit type and no default value.", line: 4, column: 5),
+            ],
+            macros: ["Entry": EntryMacro.self]
+        )
+    }
+
     func testMissingDefault() {
         assertMacroExpansion(
             """
@@ -89,7 +134,7 @@ final class EntryMacroTests: XCTestCase {
             }
             """,
             diagnostics: [
-                DiagnosticSpec(message: "Use @Entry in an extension of EnvironmentValues or RequestStateValues.", line: 2, column: 5)
+                DiagnosticSpec(message: "Use @Entry in an extension of EnvironmentValues, RequestStateValues, or ParameterKeys.", line: 2, column: 5)
             ],
             macros: ["Entry": EntryMacro.self]
         )
