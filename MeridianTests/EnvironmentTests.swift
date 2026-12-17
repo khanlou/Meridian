@@ -10,21 +10,9 @@ import NIO
 import NIOHTTP1
 @testable import Meridian
 
-struct NumberFormatterEnvironmentKey: EnvironmentKey {
-    static let defaultValue = NumberFormatter()
-}
-
 extension EnvironmentValues {
-    var formatter: NumberFormatter {
-        get {
-            self[NumberFormatterEnvironmentKey.self]
-        }
-        set {
-            self[NumberFormatterEnvironmentKey.self] = newValue
-        }
-    }
+    @Entry var formatter = NumberFormatter()
 }
-
 
 struct EnvironmentKeyTestRoute: Responder {
 
@@ -67,7 +55,7 @@ final class EnvironmentTests: XCTestCase {
         let formatter = NumberFormatter()
         formatter.locale = Locale(identifier: "en_US")
         formatter.numberStyle = .spellOut
-        EnvironmentValues.shared[NumberFormatterEnvironmentKey.self] = formatter
+        EnvironmentValues.shared.formatter = formatter
 
         EnvironmentValues.shared.setObject(Database(), for: Database.self)
 
@@ -77,6 +65,17 @@ final class EnvironmentTests: XCTestCase {
             EnvironmentObjectTestRoute()
                 .on("/environmentObject")
         })
+    }
+
+    func testHandwrittenEnvironmentKey() {
+        enum TitleKey: EnvironmentKey {
+            static let defaultValue: String? = "Default"
+        }
+
+        let environment = EnvironmentValues()
+        XCTAssertEqual(environment[TitleKey.self], "Default")
+        environment[TitleKey.self] = nil
+        XCTAssertNil(environment[TitleKey.self])
     }
 
     func testEnvironmentKeys() async throws {

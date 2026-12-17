@@ -14,10 +14,6 @@ import NIOHTTP1
 
 final class RouterTests: XCTestCase {
 
-    struct ErrorRendererPrefixEnvironmentKey: EnvironmentKey {
-        static let defaultValue = ""
-    }
-
     struct Wrench: Error { }
 
     struct ThrowingExtractor: NonParameterizedExtractor {
@@ -183,12 +179,5 @@ final class RouterTests: XCTestCase {
 }
 
 extension EnvironmentValues {
-    var errorRendererPrefix: String {
-        get {
-            self[RouterTests.ErrorRendererPrefixEnvironmentKey.self]
-        }
-        set {
-            self[RouterTests.ErrorRendererPrefixEnvironmentKey.self] = newValue
-        }
-    }
+    @Entry var errorRendererPrefix = ""
 }
