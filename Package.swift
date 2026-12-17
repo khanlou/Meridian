@@ -1,4 +1,5 @@
 // swift-tools-version: 6.0
+import CompilerPluginSupport
 import PackageDescription
 
 let maximumConcurrencySettings: [SwiftSetting] = [
@@ -18,8 +19,19 @@ let package = Package(
         .package(url: "https://github.com/vapor/websocket-kit.git", from: "2.16.0"),
         .package(url: "https://github.com/swift-server/swift-backtrace.git", from: "1.2.0"),
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0"),
+        .package(url: "https://github.com/swiftlang/swift-syntax.git", "600.0.0"..<"605.0.0"),
     ],
     targets: [
+        .macro(
+            name: "MeridianMacros",
+            dependencies: [
+                .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+            ],
+            path: "MeridianMacros"
+        ),
         .executableTarget(
             name: "Demo",
             dependencies: [
@@ -32,6 +44,7 @@ let package = Package(
         .target(
             name: "Meridian",
             dependencies: [
+                .target(name: "MeridianMacros"),
                 .product(name: "NIO", package: "swift-nio"),
                 .product(name: "NIOConcurrencyHelpers", package: "swift-nio"),
                 .product(name: "NIOHTTP1", package: "swift-nio"),
@@ -47,6 +60,14 @@ let package = Package(
             dependencies: ["Meridian"],
             path: "MeridianTests",
             swiftSettings: maximumConcurrencySettings
+        ),
+        .testTarget(
+            name: "MeridianMacrosTests",
+            dependencies: [
+                .target(name: "MeridianMacros"),
+                .product(name: "SwiftSyntaxMacrosTestSupport", package: "swift-syntax"),
+            ],
+            path: "MeridianMacrosTests"
         ),
     ]
 )

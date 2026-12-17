@@ -26,10 +26,11 @@ public final class EnvironmentValues: @unchecked Sendable {
 
     public subscript<Key: EnvironmentKey>(key: Key.Type) -> Key.Value {
         get {
-            lock.withLock {
-                let id = ObjectIdentifier(key)
-                return (storage[id] as? Key.Value) ?? Key.defaultValue
+            if let stored = lock.withLock({ storage[ObjectIdentifier(key)] }),
+               let value = stored as? Key.Value {
+                return value
             }
+            return Key.defaultValue
         }
         set {
             lock.withLock {
@@ -51,8 +52,6 @@ public final class EnvironmentValues: @unchecked Sendable {
     }
 
     public func set<Value>(_ keyPath: ReferenceWritableKeyPath<EnvironmentValues, Value>, _ value: Value) {
-        lock.lock()
-        defer { lock.unlock() }
         self[keyPath: keyPath] = value
     }
 }

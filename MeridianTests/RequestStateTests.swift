@@ -10,36 +10,9 @@ import NIO
 import NIOHTTP1
 @testable import Meridian
 
-struct RequestStateMessageKey: RequestStateKey {
-    static var defaultValue: String? {
-        nil
-    }
-}
-
-struct RequestStateTraceKey: RequestStateKey {
-    static var defaultValue: [String] {
-        []
-    }
-}
-
 extension RequestStateValues {
-    var message: String? {
-        get {
-            self[RequestStateMessageKey.self]
-        }
-        set {
-            self[RequestStateMessageKey.self] = newValue
-        }
-    }
-
-    var trace: [String] {
-        get {
-            self[RequestStateTraceKey.self]
-        }
-        set {
-            self[RequestStateTraceKey.self] = newValue
-        }
-    }
+    @Entry var message: String?
+    @Entry var trace: [String] = []
 }
 
 struct StoreRequestStateMiddleware: Middleware {
@@ -99,6 +72,19 @@ final class RequestStateTests: XCTestCase {
             ReadRequestStateMiddleware.init,
             HeaderRequestStateMiddleware.init,
         ])
+    }
+
+    func testHandwrittenRequestStateKey() {
+        final class Token: Sendable {}
+        enum TokenKey: RequestStateKey {
+            static var defaultValue: Token { Token() }
+        }
+
+        let state = RequestStateValues()
+        let token = state[TokenKey.self]
+        XCTAssertFalse(state[TokenKey.self] === token)
+        state[TokenKey.self] = token
+        XCTAssertTrue(state[TokenKey.self] === token)
     }
 
     func testRequestStateIsSharedAcrossMiddlewaresAndRoute() async throws {
