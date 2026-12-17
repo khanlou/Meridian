@@ -52,7 +52,6 @@ public final class EnvironmentValues: @unchecked Sendable {
     }
 
     public func set<Value>(_ keyPath: ReferenceWritableKeyPath<EnvironmentValues, Value>, _ value: Value) {
-        // The key path setter acquires the storage lock through the subscript.
         self[keyPath: keyPath] = value
     }
 }
