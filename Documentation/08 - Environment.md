@@ -47,10 +47,11 @@ Once your database is initialized, you can use it from your responders in the sa
 
 ### Keyed Environment Values
 
-If the object you'd like to store in the environment is a value type, or you need multiple instances for a given type (like DateFormatters, for instance), you can set up keys. This works very similarly to SwiftUI.
+Use `@Entry` in an extension of `EnvironmentValues` to give each property its own key. Two properties can have the same type.
 
-    struct ShortDateFormatterKey: EnvironmentKey {
-        static var defaultValue: DateFormatter = {
+    extension EnvironmentValues {
+        @Entry var pageSize = 25
+        @Entry var shortDateFormatter: DateFormatter = {
             let f = DateFormatter()
             f.timeStyle = .none
             f.dateStyle = .short
@@ -58,20 +59,16 @@ If the object you'd like to store in the environment is a value type, or you nee
         }()
     }
 
-Using an immediately-executed closure ensures that the `defaultValue` is only ever instantiated once.
+`@Entry` generates an `EnvironmentKey` and the property accessors. You can also define these yourself. The value must conform to `Sendable`.
 
-    extension EnvironmentValues {
-        var shortDateFormatter: DateFormatter {
-            get {
-                self[ShortDateFormatterKey.self]
-            }
-            set {
-                self[ShortDateFormatterKey.self] = newValue
-            }
-        }
-    }
+All requests share the same default formatter. To create a separate value for each request, use [request state](20%20-%20Request%20State.md).
 
-This can be used with the `@Environment` property wrapper:
+To change a default for all requests, use `.environment` on the server:
 
+    .environment(\.pageSize, 50)
+
+Read the values with `@Environment`:
+
+    @Environment(\.pageSize) var pageSize
     @Environment(\.shortDateFormatter) var shortDateFormatter
 
