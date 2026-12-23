@@ -1,5 +1,7 @@
 # Meridian
 
+<img src="Documentation/meridian.svg" alt="" width="96" height="96" align="middle"> 
+
 Meridian is a web server written in Swift that lets you write your endpoints in a declarative way.
 
 Here is an example endpoint:
